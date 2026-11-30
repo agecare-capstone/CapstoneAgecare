@@ -65,10 +65,18 @@ class _CreatePatientScreenState extends ConsumerState<CreatePatientScreen> {
           );
       ref.invalidate(myPatientsProvider);
       await ref.read(authControllerProvider.notifier).refreshProfile();
-      if (mounted) {
-        showAppSnackBar(context, '${patient.fullName} fue agregado. Ahora invita a su círculo de cuidado.');
-        context.go('/home');
+      if (!mounted) return;
+      // El paciente nuevo queda seleccionado: así "Invitar" y las demás
+      // pantallas trabajan sobre él y no sobre el que estaba elegido antes.
+      final mine = await ref.read(myPatientsProvider.future);
+      if (!mounted) return;
+      final created =
+          mine.where((p) => p.patientId == patient.patientId).firstOrNull;
+      if (created != null) {
+        ref.read(selectedPatientProvider.notifier).select(created);
       }
+      showAppSnackBar(context, '${patient.fullName} fue agregado. Ahora invita a su círculo de cuidado.');
+      context.go('/home');
     } on ApiException catch (e) {
       if (mounted) showAppSnackBar(context, e.message, error: true);
     } finally {

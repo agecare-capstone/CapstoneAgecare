@@ -8,6 +8,7 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/widgets/common.dart';
 import '../../../../../core/widgets/medical_disclaimer.dart';
 import '../../../../auth/application/auth_controller.dart';
+import '../../../../auth/domain/models.dart' show RoleType;
 import '../../../../nutrition/presentation/nutrition_screen.dart';
 import '../../../../patients/application/patients_providers.dart';
 import '../../../application/home_providers.dart';
@@ -76,12 +77,31 @@ class FamilyHomeScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
-                  _Greeting(name: user?.fullName),
-                  const SizedBox(height: 16),
+                  // El saludo va arriba de la barra del paciente, en MainShell.
                   // Con 2+ pacientes: una tarjeta por paciente (DAC05-64).
                   if (patients.length >= 2) ...[
-                    PatientCards(patients: patients),
+                    PatientCards(
+                      patients: patients,
+                      heading: (user?.primaryRole ?? RoleType.family) ==
+                              RoleType.family
+                          ? PatientCards.familyTitle
+                          : PatientCards.title,
+                    ),
                     const SizedBox(height: 16),
+                  ],
+                  // El familiar puede cuidar a más de una persona.
+                  if ((user?.primaryRole ?? RoleType.family) ==
+                      RoleType.family) ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const Key('add-patient'),
+                        onPressed: () => context.push('/patients/create'),
+                        icon: const Icon(Icons.person_add_alt_1_outlined),
+                        label: const Text('Agregar otro paciente'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                   ],
                   const WellbeingTrafficLight(),
                   const SizedBox(height: 16),
@@ -108,10 +128,14 @@ class FamilyHomeScreen extends ConsumerWidget {
   }
 }
 
-class _Greeting extends StatelessWidget {
-  const _Greeting({this.name});
+/// Saludo de Inicio con el nombre y el rol entre paréntesis, en gris
+/// ("Buenas tardes, Felipe (familiar)"). Lo muestra [MainShell] sobre la
+/// barra del paciente.
+class HomeGreeting extends StatelessWidget {
+  const HomeGreeting({super.key, this.name, this.roleLabel});
 
   final String? name;
+  final String? roleLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -125,8 +149,20 @@ class _Greeting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          firstName.isEmpty ? salute : '$salute, $firstName',
+        Text.rich(
+          TextSpan(
+            text: firstName.isEmpty ? salute : '$salute, $firstName',
+            children: [
+              if (roleLabel != null)
+                TextSpan(
+                  text: ' ($roleLabel)',
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary),
+                ),
+            ],
+          ),
           style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w800,

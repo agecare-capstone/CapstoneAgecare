@@ -65,7 +65,7 @@ void main() {
       (tester) async {
     await pump(tester, PatientsRepositoryMock());
 
-    expect(find.text(PatientCards.title), findsOneWidget);
+    expect(find.text(PatientCards.familyTitle), findsOneWidget);
     expect(find.byKey(const Key('patient-card-p-elena')), findsOneWidget);
     expect(find.byKey(const Key('patient-card-p-jose')), findsOneWidget);
     expect(
@@ -100,7 +100,7 @@ void main() {
       (tester) async {
     await pump(tester, _OnePatient());
 
-    expect(find.text(PatientCards.title), findsNothing);
+    expect(find.text(PatientCards.familyTitle), findsNothing);
     expect(find.byKey(const Key('patient-card-p-elena')), findsNothing);
     expect(find.text('Semáforo de Elena'), findsOneWidget);
   });

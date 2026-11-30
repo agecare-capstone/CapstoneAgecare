@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
@@ -24,14 +25,14 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
   Invitation? _created;
   bool _loading = false;
 
-  Future<void> _submit() async {
+  Future<void> _submit(RoleType role) async {
     final patient = ref.read(selectedPatientProvider);
     if (patient == null) return;
     setState(() => _loading = true);
     try {
       final invitation = await ref.read(patientsRepositoryProvider).invite(
             patientId: patient.patientId,
-            role: _role,
+            role: role,
             email: _email.text.trim().isEmpty ? null : _email.text.trim(),
           );
       setState(() => _created = invitation);
@@ -45,6 +46,16 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
   @override
   Widget build(BuildContext context) {
     final patient = ref.watch(selectedPatientProvider);
+    // Cada paciente tiene una sola cuenta de adulto mayor (el backend rechaza
+    // una segunda), así que esa opción se desactiva si ya está vinculada.
+    final members = patient == null
+        ? null
+        : ref.watch(circleMembersProvider(patient.patientId)).valueOrNull;
+    final hasElder = members?.any(
+            (m) => m.role == RoleType.elder && m.isAccepted) ??
+        false;
+    final role =
+        hasElder && _role == RoleType.elder ? RoleType.caregiver : _role;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Invitar al círculo de cuidado')),
@@ -65,29 +76,48 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
                       style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   SegmentedButton<RoleType>(
-                    segments: const [
-                      ButtonSegment(
+                    segments: [
+                      const ButtonSegment(
                           value: RoleType.caregiver,
                           label: Text('Cuidadora'),
                           icon: Icon(Icons.health_and_safety_outlined)),
-                      ButtonSegment(
+                      const ButtonSegment(
                           value: RoleType.family,
                           label: Text('Familiar'),
                           icon: Icon(Icons.family_restroom_outlined)),
-                      ButtonSegment(
+                      const ButtonSegment(
                           value: RoleType.doctor,
                           label: Text('Médico'),
                           icon: Icon(Icons.medical_services_outlined)),
                       ButtonSegment(
                           value: RoleType.elder,
-                          label: Text('Adulto mayor'),
-                          icon: Icon(Icons.elderly_outlined)),
+                          enabled: !hasElder,
+                          label: const Text('Adulto mayor'),
+                          icon: const Icon(Icons.elderly_outlined)),
                     ],
-                    selected: {_role},
+                    selected: {role},
                     onSelectionChanged: (s) => setState(() => _role = s.first),
                     multiSelectionEnabled: false,
                     showSelectedIcon: false,
                   ),
+                  if (hasElder) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${patient.fullName} ya tiene su cuenta de adulto mayor. '
+                      'Para cuidar a otra persona, primero agrégala como paciente.',
+                      key: const Key('elder-already-linked'),
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => context.push('/patients/create'),
+                        icon: const Icon(Icons.person_add_alt_1_outlined),
+                        label: const Text('Agregar paciente'),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   TextField(
                     controller: _email,
@@ -102,7 +132,7 @@ class _InviteMemberScreenState extends ConsumerState<InviteMemberScreen> {
                   ),
                   const SizedBox(height: 24),
                   FilledButton(
-                    onPressed: _loading ? null : _submit,
+                    onPressed: _loading ? null : () => _submit(role),
                     child: const Text('Generar código'),
                   ),
                   if (_created != null) ...[

@@ -49,3 +49,9 @@ final selectedPatientDetailProvider = FutureProvider<Patient?>((ref) async {
   if (selected == null) return null;
   return ref.watch(patientsRepositoryProvider).getPatient(selected.patientId);
 });
+
+/// Miembros del círculo de cuidado de un paciente (con invitaciones
+/// pendientes). "Invitar" lo usa para saber si ya hay cuenta de adulto mayor.
+final circleMembersProvider = FutureProvider.autoDispose
+    .family<List<CircleMember>, String>((ref, patientId) =>
+        ref.watch(patientsRepositoryProvider).listCircleMembers(patientId));

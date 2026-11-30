@@ -231,6 +231,12 @@ class PatientsRepositoryMock implements PatientsRepository {
       address: data.address,
     );
     _patients[id] = patient;
+    _myPatients.add(PatientCard(
+      patientId: id,
+      fullName: data.fullName,
+      role: RoleType.family,
+      wellbeingStatus: WellbeingStatus.ok,
+    ));
     return patient;
   }
 

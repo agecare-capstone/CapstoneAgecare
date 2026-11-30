@@ -27,6 +27,9 @@ class MoreScreen extends ConsumerWidget {
       _MoreItem(Icons.groups_outlined, 'Círculo de Cuidado (Permisos)',
           () => context.push('/patients/circle')),
       if (role == RoleType.family)
+        _MoreItem(Icons.person_add_alt_1_outlined, 'Agregar paciente',
+            () => context.push('/patients/create')),
+      if (role == RoleType.family)
         _MoreItem(Icons.group_add_outlined, 'Invitar al círculo de cuidado',
             () => context.push('/invite')),
       // Cualquiera puede unirse a otro círculo con un código (también un

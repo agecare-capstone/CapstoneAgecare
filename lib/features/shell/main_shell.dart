@@ -116,6 +116,18 @@ class _MainShellState extends ConsumerState<MainShell>
         bottom: false,
         child: Column(
           children: [
+            // Inicio de familia y médico: primero el saludo, luego la barra
+            // del paciente.
+            if (!isCaregiver && safeIndex == 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: HomeGreeting(
+                      name: user?.fullName,
+                      roleLabel: role.label.toLowerCase()),
+                ),
+              ),
             const PatientSelectorBar(),
             Expanded(
               child: IndexedStack(

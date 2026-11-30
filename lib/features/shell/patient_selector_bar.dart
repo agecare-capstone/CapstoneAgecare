@@ -61,16 +61,27 @@ class PatientSelectorBar extends ConsumerWidget {
                     Icon(current.wellbeingStatus.icon,
                         size: 20, color: current.wellbeingStatus.color),
                     const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: Text(
-                        current.fullName,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: AppColors.textPrimary,
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 220),
+                        child: Text(
+                          current.fullName,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      '(adulto mayor)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                     if (canSwitch) ...[

@@ -19,12 +19,10 @@ class CaregiverTodayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final todayAsync = ref.watch(caregiverTodayProvider);
-    final user = ref.watch(currentUserProvider);
 
+    // El saludo "Hola, …" va arriba de la barra del paciente, en MainShell
+    // ([CaregiverGreetingBar]).
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Hola${user != null ? ', ${user.fullName.split(' ').first}' : ''}'),
-      ),
       body: todayAsync.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
@@ -66,6 +64,39 @@ class CaregiverTodayScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _TaskTile(task: task),
                   ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Saludo de la pestaña Hoy ("Hola, Felipe (Cuidador)", con el rol en gris).
+/// [MainShell] lo muestra sobre la barra del paciente.
+class CaregiverGreetingBar extends ConsumerWidget {
+  const CaregiverGreetingBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    return SizedBox(
+      height: kToolbarHeight,
+      child: AppBar(
+        primary: false,
+        automaticallyImplyLeading: false,
+        title: Text.rich(
+          TextSpan(
+            text:
+                'Hola${user != null ? ', ${user.fullName.split(' ').first}' : ''}',
+            children: const [
+              TextSpan(
+                text: ' (Cuidador)',
+                style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary),
+              ),
             ],
           ),
         ),

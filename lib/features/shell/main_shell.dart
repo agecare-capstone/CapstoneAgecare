@@ -128,6 +128,8 @@ class _MainShellState extends ConsumerState<MainShell>
                       roleLabel: role.label.toLowerCase()),
                 ),
               ),
+            // Hoy de la cuidadora: también el saludo arriba de la barra.
+            if (isCaregiver && safeIndex == 0) const CaregiverGreetingBar(),
             const PatientSelectorBar(),
             Expanded(
               child: IndexedStack(

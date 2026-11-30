@@ -4,6 +4,7 @@
 import 'package:agecare_app/core/theme/app_theme.dart';
 import 'package:agecare_app/features/auth/application/auth_controller.dart';
 import 'package:agecare_app/features/auth/domain/models.dart';
+import 'package:agecare_app/features/caregiver/presentation/caregiver_today_screen.dart';
 import 'package:agecare_app/features/home/data/dashboard_repository.dart';
 import 'package:agecare_app/features/home/presentation/screens/home/family_home_screen.dart';
 import 'package:agecare_app/features/patients/application/patients_providers.dart';
@@ -187,5 +188,18 @@ void main() {
     expect(find.textContaining('Felipe (familiar)'), findsOneWidget);
     expect(find.text('Elena Ramírez'), findsOneWidget);
     expect(find.text('(adulto mayor)'), findsOneWidget);
+  });
+
+  testWidgets('el saludo de la cuidadora dice "(Cuidador)"', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [authControllerProvider.overrideWith(_Auth.new)],
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(body: CaregiverGreetingBar()),
+      ),
+    ));
+    await tester.pump();
+
+    expect(find.text('Hola, Felipe (Cuidador)'), findsOneWidget);
   });
 }

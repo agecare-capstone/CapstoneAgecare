@@ -80,7 +80,13 @@ class FamilyHomeScreen extends ConsumerWidget {
                   // El saludo va arriba de la barra del paciente, en MainShell.
                   // Con 2+ pacientes: una tarjeta por paciente (DAC05-64).
                   if (patients.length >= 2) ...[
-                    PatientCards(patients: patients),
+                    PatientCards(
+                      patients: patients,
+                      heading: (user?.primaryRole ?? RoleType.family) ==
+                              RoleType.family
+                          ? PatientCards.familyTitle
+                          : PatientCards.title,
+                    ),
                     const SizedBox(height: 16),
                   ],
                   // El familiar puede cuidar a más de una persona.

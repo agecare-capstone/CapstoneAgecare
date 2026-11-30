@@ -13,11 +13,17 @@ import '../../../../patients/domain/models.dart';
 /// el resto de Inicio se recargan para ese paciente. Con un solo paciente no
 /// muestra nada: Inicio ya es de ese paciente.
 class PatientCards extends ConsumerWidget {
-  const PatientCards({super.key, required this.patients});
+  const PatientCards(
+      {super.key, required this.patients, this.heading = title});
 
   final List<PatientCard> patients;
 
+  /// Título de la sección: "Tu familia" para el familiar y "Tus pacientes"
+  /// para el médico.
+  final String heading;
+
   static const title = 'Tus pacientes';
+  static const familyTitle = 'Tu familia';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,7 +33,7 @@ class PatientCards extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        Text(heading, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         SizedBox(
           height: 112,

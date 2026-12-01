@@ -67,7 +67,9 @@ class _ObservationScreenState extends ConsumerState<ObservationScreen> {
         setState(() => _uploading = true);
         final uploaded = await ref
             .read(uploadServiceProvider)
-            .uploadFile(_image!, kind: 'photo');
+            // Foto de observación: va al almacenamiento privado de la
+            // bitácora (JPEG, PNG o WebP de hasta 5 MB).
+            .uploadFile(_image!, kind: 'observation_photo');
         mediaUrl = uploaded.fileUrl;
         if (mounted) setState(() => _uploading = false);
       }

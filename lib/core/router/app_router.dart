@@ -9,6 +9,7 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/alerts/presentation/alerts_screen.dart';
 import '../../features/alerts/presentation/alert_detail_screen.dart';
 import '../../features/caregiver/presentation/caregiver_professional_profile_screen.dart';
+import '../../features/caregiver/presentation/caregiver_log_screen.dart';
 import '../../features/caregiver/presentation/checkin_screen.dart';
 import '../../features/caregiver/presentation/handover_screen.dart';
 import '../../features/caregiver/presentation/incident_screen.dart';
@@ -146,6 +147,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cg/observation', builder: (_, st) => ObservationScreen(patientId: st.uri.queryParameters['patient']!)),
       GoRoute(path: '/cg/incident', builder: (_, st) => IncidentScreen(patientId: st.uri.queryParameters['patient']!)),
       GoRoute(path: '/cg/handover', builder: (_, st) => HandoverScreen(patientId: st.uri.queryParameters['patient']!)),
+      // Bitácora de solo lectura para la familia y el médico.
+      GoRoute(path: '/log', builder: (_, __) => const CaregiverLogScreen()),
       GoRoute(path: '/cg/reports', builder: (_, __) => const CaregiverReportsScreen()),
       GoRoute(path: '/cg/profile', builder: (_, __) => const CaregiverProfessionalProfileScreen()),
       // Alimentación e hidratación (DAC05-95).

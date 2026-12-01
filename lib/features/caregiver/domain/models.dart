@@ -249,7 +249,9 @@ class Observation {
         text: (json['text'] ?? '') as String,
         category: json['category'] as String?,
         severity: ObservationSeverity.fromApi(json['severity'] as String?),
-        mediaUrl: json['media_url'] as String?,
+        // El backend entrega la foto como photo_url (enlace temporal);
+        // media_url queda por compatibilidad con el modo demo.
+        mediaUrl: (json['photo_url'] ?? json['media_url']) as String?,
         createdAt: json['created_at'] != null
             ? DateTime.parse(json['created_at'] as String).toLocal()
             : DateTime.now(),

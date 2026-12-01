@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/location/location_service.dart';
 import '../../core/wearable/health_connect_sync.dart';
 import '../../core/wearable/live_sync.dart';
 import '../alerts/presentation/sos_button.dart';
@@ -42,7 +43,10 @@ class _MainShellState extends ConsumerState<MainShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _autoSyncWearable());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _autoSyncWearable();
+      _askLocationPermission();
+    });
     _live.start();
   }
 
@@ -75,6 +79,15 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.invalidate(latestVitalsProvider);
     ref.invalidate(selectedPatientDetailProvider);
     ref.invalidate(todaySummaryProvider);
+  }
+
+  /// El adulto mayor y la cuidadora dan el permiso de ubicación al entrar,
+  /// no en medio de una emergencia: así el SOS sale con la ubicación sin
+  /// esperar a que respondan el diálogo del sistema.
+  Future<void> _askLocationPermission() async {
+    final role = ref.read(currentUserProvider)?.primaryRole;
+    if (role != RoleType.elder && role != RoleType.caregiver) return;
+    await ref.read(locationServiceProvider).ensurePermission();
   }
 
   /// Al abrir la app o volver a ella, envía las lecturas nuevas del reloj

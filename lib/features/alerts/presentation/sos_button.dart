@@ -2,17 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
-
+import '../../../core/location/location_service.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../auth/domain/models.dart';
 import '../../patients/application/patients_providers.dart';
 import '../application/alerts_providers.dart';
 import '../data/alerts_repository.dart';
 
 /// Botón SOS autocontenido, reutilizable en Inicio y en la vista del adulto
 /// mayor. Confirma, intenta obtener ubicación (best-effort) y envía la alerta.
+///
+/// La ubicación es la del teléfono que envía el SOS, así que solo se adjunta
+/// cuando lo envía el adulto mayor o la cuidadora (que están con él). Si lo
+/// envía un familiar a distancia, su ubicación confundiría a la red.
 class SosButton extends ConsumerStatefulWidget {
   const SosButton({super.key});
 
@@ -43,19 +47,24 @@ class _SosButtonState extends ConsumerState<SosButton> {
 
     setState(() => _sending = true);
     try {
-      final pos = await _tryGetLocation();
+      final withLocation = sosSharesLocation(patient.role);
+      final pos = withLocation
+          ? await ref.read(locationServiceProvider).current()
+          : null;
       await ref.read(alertsRepositoryProvider).sendSos(
             patient.patientId,
-            lat: pos?.latitude,
-            lng: pos?.longitude,
+            lat: pos?.lat,
+            lng: pos?.lng,
           );
       refreshAlertsFromWidget(ref);
       if (!mounted) return;
       showAppSnackBar(
         context,
-        pos != null
-            ? 'SOS enviado con la ubicación actual.'
-            : 'SOS enviado (sin ubicación).',
+        !withLocation
+            ? 'SOS enviado.'
+            : pos != null
+                ? 'SOS enviado con la ubicación actual.'
+                : 'SOS enviado (sin ubicación: revisa el GPS y el permiso).',
       );
     } on ApiException catch (e) {
       if (mounted) showAppSnackBar(context, e.message, error: true);
@@ -65,29 +74,6 @@ class _SosButtonState extends ConsumerState<SosButton> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  /// Intenta obtener la ubicación; ante cualquier problema devuelve null para
-  /// que el SOS se envíe igualmente sin coordenadas.
-  Future<Position?> _tryGetLocation() async {
-    try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return null;
-
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return null;
-      }
-
-      return await Geolocator.getCurrentPosition()
-          .timeout(const Duration(seconds: 8));
-    } catch (_) {
-      return null;
     }
   }
 
@@ -109,6 +95,11 @@ class _SosButtonState extends ConsumerState<SosButton> {
     );
   }
 }
+
+/// El SOS lleva la ubicación del teléfono solo si quien lo envía está con el
+/// paciente: el propio adulto mayor o su cuidadora.
+bool sosSharesLocation(RoleType role) =>
+    role == RoleType.elder || role == RoleType.caregiver;
 
 /// Confirmación anti-toque accidental (AGE-506): cuenta 3 segundos y envía
 /// el SOS sola, salvo que se cancele. "Enviar ahora" lo manda sin esperar,

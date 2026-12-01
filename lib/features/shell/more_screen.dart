@@ -22,6 +22,11 @@ class MoreScreen extends ConsumerWidget {
           Icons.person_outline, 'Mi perfil', () => context.push('/profile')),
       _MoreItem(Icons.folder_outlined, 'Expediente y documentos',
           () => context.push('/documents$pq')),
+      // La cuidadora tiene la bitácora como pestaña; la familia y el médico
+      // la ven completa desde aquí.
+      if (role != RoleType.caregiver)
+        _MoreItem(Icons.edit_note_outlined, 'Bitácora de cuidado',
+            () => context.push('/log')),
       _MoreItem(Icons.storefront_outlined, 'Marketplace de cuidado',
           () => context.push('/marketplace')),
       _MoreItem(Icons.groups_outlined, 'Círculo de Cuidado (Permisos)',

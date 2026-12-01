@@ -5,11 +5,15 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
+import '../../auth/domain/models.dart' show RoleType;
 import '../../patients/application/patients_providers.dart';
 import '../application/caregiver_providers.dart';
 import '../domain/models.dart';
 
 /// Bitácora: observaciones y notas de relevo del paciente seleccionado.
+///
+/// La cuidadora la escribe (pestaña Bitácora). La familia y el médico la
+/// abren desde Más y la ven completa, con fotos, pero sin registrar.
 class CaregiverLogScreen extends ConsumerWidget {
   const CaregiverLogScreen({super.key});
 
@@ -28,6 +32,8 @@ class CaregiverLogScreen extends ConsumerWidget {
       );
     }
 
+    final canWrite = patient.role == RoleType.caregiver;
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -42,8 +48,8 @@ class CaregiverLogScreen extends ConsumerWidget {
         ),
         body: TabBarView(
           children: [
-            _ObservationsTab(patientId: patient.patientId),
-            _HandoversTab(patientId: patient.patientId),
+            _ObservationsTab(patientId: patient.patientId, canWrite: canWrite),
+            _HandoversTab(patientId: patient.patientId, canWrite: canWrite),
           ],
         ),
       ),
@@ -52,23 +58,26 @@ class CaregiverLogScreen extends ConsumerWidget {
 }
 
 class _ObservationsTab extends ConsumerWidget {
-  const _ObservationsTab({required this.patientId});
+  const _ObservationsTab({required this.patientId, required this.canWrite});
 
   final String patientId;
+  final bool canWrite;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(observationsProvider);
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: FilledButton.icon(
-            onPressed: () => context.push('/cg/observation?patient=$patientId'),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Nueva observación'),
+        if (canWrite)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: FilledButton.icon(
+              onPressed: () =>
+                  context.push('/cg/observation?patient=$patientId'),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Nueva observación'),
+            ),
           ),
-        ),
         Expanded(
           child: async.when(
             loading: () => const LoadingView(),
@@ -78,10 +87,12 @@ class _ObservationsTab extends ConsumerWidget {
             ),
             data: (items) {
               if (items.isEmpty) {
-                return const EmptyView(
+                return EmptyView(
                   icon: Icons.edit_note_rounded,
                   title: 'Sin observaciones',
-                  subtitle: 'Registra la primera observación del turno.',
+                  subtitle: canWrite
+                      ? 'Registra la primera observación del turno.'
+                      : 'Aquí verás lo que registre la cuidadora.',
                 );
               }
               return RefreshIndicator(
@@ -138,13 +149,18 @@ class _ObservationCard extends StatelessWidget {
           Text(obs.text),
           if (obs.mediaUrl != null && obs.mediaUrl!.isNotEmpty) ...[
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.network(obs.mediaUrl!,
-                  height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            // Tocar la foto la abre a pantalla completa (con zoom).
+            GestureDetector(
+              key: const Key('observation-photo'),
+              onTap: () => _openPhoto(context, obs.mediaUrl!),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(obs.mediaUrl!,
+                    height: 140,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              ),
             ),
           ],
           const SizedBox(height: 8),
@@ -164,24 +180,58 @@ class _ObservationCard extends StatelessWidget {
   }
 }
 
+void _openPhoto(BuildContext context, String url) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => Dialog.fullscreen(
+      backgroundColor: Colors.black,
+      child: Stack(
+        children: [
+          Center(
+            child: InteractiveViewer(
+              child: Image.network(url,
+                  errorBuilder: (_, __, ___) => const Text(
+                      'No se pudo cargar la foto.',
+                      style: TextStyle(color: Colors.white))),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: SafeArea(
+              child: IconButton(
+                tooltip: 'Cerrar',
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _HandoversTab extends ConsumerWidget {
-  const _HandoversTab({required this.patientId});
+  const _HandoversTab({required this.patientId, required this.canWrite});
 
   final String patientId;
+  final bool canWrite;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(handoverNotesProvider);
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: FilledButton.icon(
-            onPressed: () => context.push('/cg/handover?patient=$patientId'),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Nueva nota de relevo'),
+        if (canWrite)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: FilledButton.icon(
+              onPressed: () => context.push('/cg/handover?patient=$patientId'),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Nueva nota de relevo'),
+            ),
           ),
-        ),
         Expanded(
           child: async.when(
             loading: () => const LoadingView(),

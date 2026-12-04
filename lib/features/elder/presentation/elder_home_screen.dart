@@ -38,10 +38,11 @@ class ElderHomeScreen extends ConsumerWidget {
 
     final tiles = <_ElderTile>[
       _ElderTile(
-        icon: Icons.video_call_rounded,
-        label: 'Llamar a la\nfamilia',
+        icon: Icons.chat_rounded,
+        label: 'Chat',
         color: AppColors.primary,
-        speak: 'Llamar a la familia',
+        speak: 'Chat con tu familia',
+        // Abre la conversación con la familia del círculo de cuidado.
         onTap: () => context.push(
             patientId == null ? '/chat' : '/chat?patient=$patientId'),
       ),

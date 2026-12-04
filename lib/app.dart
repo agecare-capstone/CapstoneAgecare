@@ -22,6 +22,13 @@ String? routeForNotification(Map<String, dynamic> data) {
   if (doseId is String && doseId.isNotEmpty) return '/dose/$doseId';
   // Remedio nuevo, cambiado o eliminado del plan: abre la lista de remedios.
   if (data['type'] == 'medication') return '/meds';
+  // Aviso de comida al adulto mayor: abre "Mis comidas" para confirmar.
+  if (data['type'] == 'meal_reminder') return '/elder/meals';
+  // Comida registrada (aviso a la familia): abre "Alimentación de hoy".
+  final patientId = data['patient_id'];
+  if (data['type'] == 'meal' && patientId is String && patientId.isNotEmpty) {
+    return '/nutrition?patient=$patientId';
+  }
   return null;
 }
 

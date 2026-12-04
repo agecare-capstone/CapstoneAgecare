@@ -11,6 +11,11 @@ abstract class NutritionRepository {
   Future<void> logGlass(String patientId, {int glasses = 1});
   Future<NutritionSettings> updateSettings(String patientId,
       {int? hydrationGoalMl, int? glassMl, int? noIntakeAlertHours});
+
+  /// Horario de comidas (se repite todos los días).
+  Future<List<MealScheduleItem>> mealSchedule(String patientId);
+  Future<void> addMealToSchedule(String patientId, MealType type, int hour, int minute);
+  Future<void> removeMealFromSchedule(String taskId);
 }
 
 class NutritionRepositoryHttp implements NutritionRepository {
@@ -48,6 +53,34 @@ class NutritionRepositoryHttp implements NutritionRepository {
     });
     return NutritionSettings.fromJson(data);
   }
+
+  @override
+  Future<List<MealScheduleItem>> mealSchedule(String patientId) async {
+    final data = await _api.get<Map<String, dynamic>>('/patients/$patientId/daily-tasks',
+        query: {'category': 'meal'});
+    final items = [
+      for (final t in (data['items'] ?? const []) as List)
+        MealScheduleItem.fromJson(t as Map<String, dynamic>),
+    ];
+    items.sort((a, b) => (a.time ?? '99').compareTo(b.time ?? '99'));
+    return items;
+  }
+
+  @override
+  Future<void> addMealToSchedule(String patientId, MealType type, int hour, int minute) {
+    final now = DateTime.now();
+    // Hora local del teléfono, enviada en UTC: el servidor la guarda en la zona del paciente.
+    final at = DateTime(now.year, now.month, now.day, hour, minute).toUtc();
+    return _api.post<Map<String, dynamic>>('/patients/$patientId/tasks', data: {
+      'category': 'meal',
+      'title': type.label,
+      'scheduled_at': at.toIso8601String(),
+      'recurrence': 'daily',
+    });
+  }
+
+  @override
+  Future<void> removeMealFromSchedule(String taskId) => _api.delete<void>('/tasks/$taskId');
 }
 
 /// Datos de demo en memoria: desayuno y almuerzo registrados y dos vasos de agua.
@@ -82,6 +115,27 @@ class NutritionRepositoryMock implements NutritionRepository {
     _totalMl += glasses * _settings.glassMl;
     _lastIntake = DateTime.now();
   }
+
+  final List<MealScheduleItem> _schedule = [
+    const MealScheduleItem(id: 's-desayuno', title: 'Desayuno', time: '08:30'),
+    const MealScheduleItem(id: 's-almuerzo', title: 'Almuerzo', time: '13:00'),
+  ];
+
+  @override
+  Future<List<MealScheduleItem>> mealSchedule(String patientId) async =>
+      [..._schedule]..sort((a, b) => (a.time ?? '99').compareTo(b.time ?? '99'));
+
+  @override
+  Future<void> addMealToSchedule(String patientId, MealType type, int hour, int minute) async {
+    final hh = hour.toString().padLeft(2, '0');
+    final mm = minute.toString().padLeft(2, '0');
+    _schedule.add(MealScheduleItem(
+        id: 's-${DateTime.now().microsecondsSinceEpoch}', title: type.label, time: '$hh:$mm'));
+  }
+
+  @override
+  Future<void> removeMealFromSchedule(String taskId) async =>
+      _schedule.removeWhere((m) => m.id == taskId);
 
   @override
   Future<NutritionSettings> updateSettings(String patientId,

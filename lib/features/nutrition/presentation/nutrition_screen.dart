@@ -8,6 +8,7 @@ import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/models.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/models.dart';
+import 'meal_schedule_section.dart';
 
 /// Resumen de alimentación del día de un paciente.
 final nutritionDayProvider =
@@ -71,6 +72,8 @@ class NutritionScreen extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 12),
+              MealScheduleSection(patientId: patientId, canEdit: canConfigure),
+              const SizedBox(height: 20),
               Text('Líquidos', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               _WaterCard(day: d, onAddGlass: canLog ? () => _addGlass(context, ref) : null),

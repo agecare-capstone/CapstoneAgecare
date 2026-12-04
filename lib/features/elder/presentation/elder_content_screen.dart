@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/speech/speech_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -7,9 +8,10 @@ import '../../../core/widgets/common.dart';
 import '../application/elder_providers.dart';
 import '../domain/models.dart';
 
-/// Feed "Para ti": tarjetas grandes de entretenimiento (noticias, chistes,
-/// recuerdos, ejercicios suaves, consejos) con botón "Escuchar" que activa
-/// el motor TTS nativo y controles grandes de pausa (AGE-807 / DAC05-30).
+/// Feed "Para ti": tarjetas grandes de entretenimiento con botón "Escuchar"
+/// (lectura en voz alta con pausa, AGE-807 / DAC05-30). Las noticias son
+/// titulares del día con "Leer la noticia", que abre la nota original; los
+/// chistes salen al azar y cambian con "Ver otros".
 class ElderContentScreen extends ConsumerStatefulWidget {
   const ElderContentScreen({super.key});
 
@@ -136,15 +138,32 @@ class _FeedTab extends ConsumerWidget {
             subtitle: 'Vuelve más tarde para ver contenido nuevo.',
           );
         }
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          itemCount: items.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 20),
-          itemBuilder: (context, i) => _ContentCard(
-            item: items[i],
-            isPlaying: playingId == items[i].id && !paused,
-            isPaused: playingId == items[i].id && paused,
-            onListen: () => onListen(items[i]),
+        return RefreshIndicator(
+          onRefresh: () async => ref.invalidate(contentFeedProvider(filter)),
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            itemCount: items.length + 1,
+            separatorBuilder: (_, __) => const SizedBox(height: 20),
+            itemBuilder: (context, i) {
+              if (i == items.length) {
+                // Trae noticias nuevas y otros chistes al azar.
+                return OutlinedButton.icon(
+                  key: const Key('feed-more'),
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(60)),
+                  onPressed: () => ref.invalidate(contentFeedProvider(filter)),
+                  icon: const Icon(Icons.refresh_rounded, size: 28),
+                  label: const Text('Ver otros',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                );
+              }
+              return _ContentCard(
+                item: items[i],
+                isPlaying: playingId == items[i].id && !paused,
+                isPaused: playingId == items[i].id && paused,
+                onListen: () => onListen(items[i]),
+              );
+            },
           ),
         );
       },
@@ -237,15 +256,45 @@ class _ContentCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  item.body,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    color: AppColors.textPrimary,
-                    height: 1.4,
+                if (item.isNews)
+                  Text(
+                    item.source == null || item.source!.isEmpty
+                        ? 'Noticia de hoy'
+                        : 'Fuente: ${item.source}',
+                    style: const TextStyle(
+                        fontSize: 20, color: AppColors.textSecondary),
+                  )
+                else
+                  Text(
+                    item.body,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      color: AppColors.textPrimary,
+                      height: 1.4,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 18),
+                if (item.url != null && item.url!.isNotEmpty) ...[
+                  SizedBox(
+                    height: 64,
+                    child: OutlinedButton.icon(
+                      key: Key('open-${item.id}'),
+                      onPressed: () => _openNews(context, item.url!),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: color,
+                        side: BorderSide(color: color, width: 2),
+                        minimumSize: const Size.fromHeight(64),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18)),
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 28),
+                      label: const Text('Leer la noticia',
+                          style: TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 // Barra de estado de reproducción
                 if (isPlaying || isPaused) ...[
                   _PlaybackBar(
@@ -279,6 +328,16 @@ class _ContentCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Abre la nota original en el navegador.
+Future<void> _openNews(BuildContext context, String url) async {
+  final uri = Uri.tryParse(url);
+  final ok = uri != null &&
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) {
+    showAppSnackBar(context, 'No se pudo abrir la noticia.', error: true);
   }
 }
 

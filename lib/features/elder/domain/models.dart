@@ -82,6 +82,8 @@ class ContentItem {
     required this.title,
     required this.body,
     this.imageUrl,
+    this.url,
+    this.source,
   });
 
   final String id;
@@ -90,15 +92,27 @@ class ContentItem {
   final String body;
   final String? imageUrl;
 
-  /// Texto para leer en voz alta (título + cuerpo).
-  String get spokenText => '$title. $body';
+  /// Enlace a la nota original (noticias).
+  final String? url;
+
+  /// Medio o autor ("BioBioChile").
+  final String? source;
+
+  bool get isNews => type == ContentType.news;
+
+  /// Texto para leer en voz alta: el titular y el medio, o el chiste completo.
+  String get spokenText => isNews
+      ? '$title.${source == null || source!.isEmpty ? '' : ' Fuente: $source.'}'
+      : '$title. $body';
 
   factory ContentItem.fromJson(Map<String, dynamic> json) => ContentItem(
-        id: json['id'] as String,
-        type: ContentType.fromApi((json['type'] ?? 'tip') as String),
+        id: (json['content_id'] ?? json['id'] ?? '') as String,
+        type: ContentType.fromApi((json['kind'] ?? json['type'] ?? 'tip') as String),
         title: (json['title'] ?? '') as String,
         body: (json['body'] ?? '') as String,
         imageUrl: json['image_url'] as String?,
+        url: json['url'] as String?,
+        source: json['source'] as String?,
       );
 }
 

@@ -50,15 +50,20 @@ void main() {
           matching: find.textContaining(RegExp('Metformina|Atorvastatina'))),
       findsOneWidget,
     );
+    // Comidas que aún no se anotan (en la demo ya están desayuno y almuerzo),
+    // con la hora de la agenda cuando la tiene.
     final meals = find.byKey(const Key('agenda-meals'));
     expect(
         find.descendant(
-            of: meals, matching: find.textContaining('13:00 · Almuerzo')),
+            of: meals, matching: find.textContaining('18:00 · Once')),
+        findsOneWidget);
+    expect(find.descendant(of: meals, matching: find.textContaining('Cena')),
         findsOneWidget);
     expect(
-        find.descendant(of: meals, matching: find.textContaining('Desayuno')),
+        find.descendant(
+            of: meals, matching: find.textContaining(RegExp('Desayuno|Almuerzo'))),
         findsNothing,
-        reason: 'el desayuno ya se completó');
+        reason: 'el desayuno y el almuerzo ya se anotaron');
     expect(
       find.descendant(
           of: find.byKey(const Key('agenda-appointment')),

@@ -11,9 +11,12 @@ import '../data/elder_repository.dart';
 import '../../alerts/presentation/sos_button.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../medications/domain/models.dart';
+import '../../nutrition/domain/models.dart';
+import '../../nutrition/presentation/nutrition_screen.dart';
 import '../application/elder_providers.dart';
 import '../domain/models.dart';
 import 'elder_content_screen.dart';
+import 'elder_meals_screen.dart';
 import 'elder_medicines_screen.dart';
 import 'elder_slideshow_screen.dart';
 
@@ -79,6 +82,9 @@ class ElderHomeScreen extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(elderDosesProvider(1));
             ref.invalidate(elderMealsProvider);
+            if (patientId != null) {
+              ref.invalidate(nutritionDayProvider(patientId));
+            }
             ref.invalidate(elderAppointmentsProvider);
             ref.invalidate(elderFeelingProvider);
           },
@@ -132,7 +138,7 @@ class ElderHomeScreen extends ConsumerWidget {
               if (patientId != null) ...[
                 _FeelingCard(patientId: patientId, speech: speech),
                 const SizedBox(height: 20),
-                _TodayAgenda(speech: speech),
+                _TodayAgenda(patientId: patientId, speech: speech),
                 const SizedBox(height: 20),
               ],
               // Botones más bajos y con letra más grande.
@@ -488,16 +494,51 @@ class _FeelingButton extends StatelessWidget {
   }
 }
 
+/// Comidas de hoy que el adulto mayor aún no confirma, con su hora si la agenda
+/// la tiene ("13:00 · Almuerzo"). Sin datos de alimentación usa la agenda.
+String elderPendingMealsText(NutritionDay? day, List<AgendaTask> agenda) {
+  if (day == null) {
+    final pending = agenda.where((t) => t.isPending).toList();
+    if (pending.isEmpty) return 'No tienes comidas pendientes';
+    return pending
+        .map((t) => t.time == null ? t.title : '${t.time} · ${t.title}')
+        .join('\n');
+  }
+  final lines = <String>[];
+  for (final type in MealType.values) {
+    if (day.meal(type).logged) continue;
+    final time = agenda
+        .where((t) => _plain(t.title) == _plain(type.label))
+        .firstOrNull
+        ?.time;
+    lines.add(time == null ? type.label : '$time · ${type.label}');
+  }
+  return lines.isEmpty
+      ? 'Ya anotaste todas tus comidas de hoy'
+      : lines.join('\n');
+}
+
+String _plain(String s) => s
+    .toLowerCase()
+    .replaceAll('á', 'a')
+    .replaceAll('é', 'e')
+    .replaceAll('í', 'i')
+    .replaceAll('ó', 'o')
+    .replaceAll('ú', 'u')
+    .trim();
+
 /// "Tu día": próximo remedio, comidas pendientes y próxima cita médica.
 class _TodayAgenda extends ConsumerWidget {
-  const _TodayAgenda({required this.speech});
+  const _TodayAgenda({required this.patientId, required this.speech});
 
+  final String patientId;
   final SpeechService speech;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final doses = ref.watch(elderDosesProvider(1));
     final meals = ref.watch(elderMealsProvider);
+    final nutrition = ref.watch(nutritionDayProvider(patientId));
     final appointments = ref.watch(elderAppointmentsProvider);
     final now = DateTime.now();
 
@@ -513,16 +554,11 @@ class _TodayAgenda extends ConsumerWidget {
             ? 'Ya no te quedan remedios por hoy'
             : '${next.timeLabel} · ${next.medicationName} ${doseAmount(next)}'.trim();
 
-    final pendingMeals = (meals.valueOrNull ?? const <AgendaTask>[])
-        .where((t) => t.isPending)
-        .toList();
-    final mealText = meals.isLoading
+    // Las comidas que aún no confirma (lo mismo que ve la familia); la hora sale de la agenda.
+    final mealText = nutrition.isLoading
         ? 'Cargando…'
-        : pendingMeals.isEmpty
-            ? 'No tienes comidas pendientes'
-            : pendingMeals
-                .map((t) => t.time == null ? t.title : '${t.time} · ${t.title}')
-                .join('\n');
+        : elderPendingMealsText(
+            nutrition.valueOrNull, meals.valueOrNull ?? const <AgendaTask>[]);
 
     final visit = (appointments.valueOrNull ?? const <AgendaTask>[]).firstOrNull;
     final visitText = appointments.isLoading
@@ -556,6 +592,9 @@ class _TodayAgenda extends ConsumerWidget {
           title: 'Comidas pendientes',
           text: mealText,
           speech: speech,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ElderMealsScreen()),
+          ),
         ),
         const SizedBox(height: 10),
         _AgendaCard(

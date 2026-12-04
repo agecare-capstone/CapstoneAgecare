@@ -30,7 +30,10 @@ class CaregiverTodayScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(caregiverTodayProvider),
         ),
         data: (today) => RefreshIndicator(
-          onRefresh: () async => ref.invalidate(caregiverTodayProvider),
+          onRefresh: () async {
+            ref.invalidate(caregiverTodayProvider);
+            ref.invalidate(nutritionDayProvider);
+          },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [

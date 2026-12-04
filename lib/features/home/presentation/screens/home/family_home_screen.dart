@@ -73,6 +73,7 @@ class FamilyHomeScreen extends ConsumerWidget {
                 ref.invalidate(todaySummaryProvider);
                 ref.invalidate(wellbeingProvider);
                 ref.invalidate(selectedPatientDetailProvider);
+                ref.invalidate(nutritionDayProvider);
               },
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),

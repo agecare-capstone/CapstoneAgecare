@@ -35,6 +35,24 @@ String portionLabel(int? percent) {
   return mealPortions[percent] ?? '$percent %';
 }
 
+/// Comida del horario diario del adulto mayor (tarea diaria de categoría meal):
+/// "Almuerzo" a las 13:00. Cinco minutos antes, el adulto mayor recibe el aviso.
+class MealScheduleItem {
+  const MealScheduleItem({required this.id, required this.title, this.time});
+
+  final String id;
+  final String title;
+
+  /// Hora local "HH:MM".
+  final String? time;
+
+  factory MealScheduleItem.fromJson(Map<String, dynamic> json) => MealScheduleItem(
+        id: (json['task_id'] ?? json['id']) as String,
+        title: (json['title'] ?? '') as String,
+        time: json['scheduled_time'] as String?,
+      );
+}
+
 class MealSummary {
   const MealSummary({required this.type, this.percentEaten});
 

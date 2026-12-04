@@ -67,7 +67,10 @@ class ElderRepositoryHttp implements ElderRepository {
   Future<List<ContentItem>> contentFeed({String? category}) async {
     final data = await _api.get<Map<String, dynamic>>(
       '/content/feed',
-      query: {if (category != null && category.isNotEmpty) 'category': category},
+      query: {
+        if (category != null && category.isNotEmpty) 'kind': category,
+        'limit': 20,
+      },
     );
     return ((data['items'] ?? []) as List)
         .map((e) => ContentItem.fromJson(e as Map<String, dynamic>))
@@ -196,6 +199,14 @@ class ElderRepositoryMock implements ElderRepository {
   Future<List<ContentItem>> contentFeed({String? category}) async {
     await Future.delayed(const Duration(milliseconds: 300));
     final all = <ContentItem>[
+      const ContentItem(
+        id: 'c-news',
+        type: ContentType.news,
+        title: 'Santiago tendrá un fin de semana soleado',
+        body: 'Meteorología',
+        source: 'Meteorología',
+        url: 'https://news.google.com/',
+      ),
       const ContentItem(
         id: 'c-joke',
         type: ContentType.joke,

@@ -65,6 +65,11 @@ class _ElderContentScreenState extends ConsumerState<ElderContentScreen>
     });
     try {
       await speech.speak(item.spokenText);
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(context, 'No se pudo leer en voz alta. Intenta de nuevo.',
+            error: true);
+      }
     } finally {
       if (mounted) setState(() => _playingId = null);
     }

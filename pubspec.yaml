@@ -28,6 +28,7 @@ dependencies:
   image_picker: ^1.1.2           # fotos, escaneo de recetas
   record: ^7.1.1                 # captura de notas de voz (STT)
   audioplayers: ^6.1.0           # reproducción de notas de voz y TTS
+  flutter_tts: ^4.2.0            # voz del teléfono/navegador si el TTS del servidor no está
   url_launcher: ^6.3.1           # tel:, mailto:, enlaces de invitación
   share_plus: ^10.1.2            # compartir enlace de invitación
   path_provider: ^2.1.4          # rutas temporales para notas de voz

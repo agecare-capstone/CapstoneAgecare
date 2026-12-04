@@ -77,6 +77,19 @@ jobs:
       - name: 📦 Instalar dependencias de Dart
         run: flutter pub get
 
+      # google-services.json no se versiona: viene del secreto GOOGLE_SERVICES_JSON.
+      # Sin él, el APK compila igual pero sin notificaciones push (Firebase no inicia).
+      - name: 🔥 Configurar Firebase (notificaciones push)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "google-services.json listo: el APK tendrá notificaciones push."
+          else
+            echo "::warning::Falta el secreto GOOGLE_SERVICES_JSON: el APK se compila sin notificaciones push."
+          fi
+
       - name: 🔨 Compilar APK (Producción)
         run: |
           flutter build apk --release \

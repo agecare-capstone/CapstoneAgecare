@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/speech/speech_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/medical_disclaimer.dart';
+import '../../medications/data/medications_repository.dart';
 import '../../medications/domain/models.dart';
 import '../application/elder_providers.dart';
 
 /// "Mis remedios" del adulto mayor: lo que tiene que tomar hoy y el resto de
-/// la semana, con hora, nombre, cantidad y fecha. Es solo de lectura: los
-/// remedios los indica el médico y los cargan la cuidadora o el médico.
+/// la semana, con hora, nombre, cantidad y fecha. No agrega ni cambia remedios
+/// (los indica el médico y los cargan la familia o la cuidadora), pero sí marca
+/// "Ya me lo tomé" en las tomas que ya le tocan; la familia recibe el aviso.
 class ElderMedicinesScreen extends ConsumerWidget {
   const ElderMedicinesScreen({super.key});
 
@@ -145,65 +149,164 @@ class _DayHeader extends StatelessWidget {
       );
 }
 
-class _DoseRow extends StatelessWidget {
+/// El adulto mayor puede marcar una toma desde este rato antes de su hora
+/// (igual que el servidor); antes no aparece el botón.
+const elderEarlyMargin = Duration(minutes: 60);
+
+/// Si el adulto mayor puede marcar esta toma como tomada ahora.
+bool elderCanMarkTaken(Dose dose, {DateTime? now}) =>
+    dose.status == DoseStatus.pending &&
+    dose.scheduledAt.isBefore((now ?? DateTime.now()).add(elderEarlyMargin));
+
+class _DoseRow extends ConsumerStatefulWidget {
   const _DoseRow({required this.dose, required this.speech});
 
   final Dose dose;
   final SpeechService speech;
 
   @override
+  ConsumerState<_DoseRow> createState() => _DoseRowState();
+}
+
+class _DoseRowState extends ConsumerState<_DoseRow> {
+  bool _busy = false;
+
+  Future<void> _markTaken() async {
+    final dose = widget.dose;
+    final amount = doseAmount(dose);
+    final what = '${dose.medicationName}${amount.isEmpty ? '' : ' $amount'}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Ya te lo tomaste?',
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        content: Text('$what de las ${dose.timeLabel}.',
+            style: const TextStyle(fontSize: 22)),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Todavía no', style: TextStyle(fontSize: 20)),
+          ),
+          FilledButton(
+            key: const Key('elder-take-confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Sí, ya me lo tomé',
+                style: TextStyle(fontSize: 20)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(medicationsRepositoryProvider)
+          .logDose(dose.id, DoseStatus.taken);
+      ref.invalidate(elderDosesProvider);
+      const message = 'Listo, quedó anotado. Tu familia ya lo sabe.';
+      widget.speech.speak(message);
+      if (mounted) showAppSnackBar(context, message);
+    } on ApiException catch (e) {
+      if (mounted) showAppSnackBar(context, e.message, error: true);
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(context, 'No pudimos anotarlo. Intenta de nuevo.',
+            error: true);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final dose = widget.dose;
     final taken = dose.status == DoseStatus.taken;
     final amount = doseAmount(dose);
     final spoken = 'A las ${dose.timeLabel}, ${dose.medicationName}'
         '${amount.isEmpty ? '' : ', $amount'}. ${taken ? 'Ya la tomaste' : dose.status.label}.';
-    return Semantics(
-      button: true,
-      label: spoken,
-      excludeSemantics: true,
-      child: Card(
-        key: Key('elder-dose-${dose.id}'),
-        margin: const EdgeInsets.only(bottom: 8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => speech.speak(spoken),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Text(
-                  dose.timeLabel,
-                  style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary),
+    return Card(
+      key: Key('elder-dose-${dose.id}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            label: spoken,
+            excludeSemantics: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => widget.speech.speak(spoken),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    Text(
+                      dose.timeLabel,
+                      style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(dose.medicationName,
+                              style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary)),
+                          if (amount.isNotEmpty)
+                            Text(amount,
+                                style: const TextStyle(
+                                    fontSize: 20,
+                                    color: AppColors.textSecondary)),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      taken
+                          ? Icons.check_circle_rounded
+                          : Icons.schedule_rounded,
+                      size: 32,
+                      color:
+                          taken ? AppColors.statusOk : AppColors.textSecondary,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(dose.medicationName,
-                          style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary)),
-                      if (amount.isNotEmpty)
-                        Text(amount,
-                            style: const TextStyle(
-                                fontSize: 20, color: AppColors.textSecondary)),
-                    ],
-                  ),
-                ),
-                Icon(
-                  taken ? Icons.check_circle_rounded : Icons.schedule_rounded,
-                  size: 32,
-                  color: taken ? AppColors.statusOk : AppColors.textSecondary,
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          if (elderCanMarkTaken(dose))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: FilledButton.icon(
+                key: Key('elder-take-${dose.id}'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.statusOk,
+                  minimumSize: const Size.fromHeight(56),
+                ),
+                onPressed: _busy ? null : _markTaken,
+                icon: _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2.5, color: Colors.white),
+                      )
+                    : const Icon(Icons.check_rounded, size: 28),
+                label: const Text('Ya me lo tomé',
+                    style:
+                        TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              ),
+            ),
+        ],
       ),
     );
   }

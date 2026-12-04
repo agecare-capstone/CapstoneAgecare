@@ -111,4 +111,37 @@ void main() {
     expect(store.values[AccessibilityController.textSizeKey], 'large');
     expect(find.text('Cerrar sesión'), findsOneWidget);
   });
+
+  testWidgets('la guía por voz se apaga desde Ajustes y queda guardada',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = _MemoryStore();
+    final container = ProviderContainer(
+        overrides: [accessibilityStoreProvider.overrideWithValue(store)]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(body: ElderSettingsSheet()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(container.read(accessibilityProvider).voiceGuide, isTrue);
+    await tester.ensureVisible(find.byKey(const Key('voice-guide-switch')));
+    await tester.tap(find.byKey(const Key('voice-guide-switch')));
+    await tester.pump();
+    expect(container.read(accessibilityProvider).voiceGuide, isFalse);
+    expect(store.values[AccessibilityController.voiceGuideKey], 'false');
+  });
+
+  testWidgets('al abrir la app se recuerda la guía por voz apagada',
+      (tester) async {
+    final container = await pumpScope(
+        tester, _MemoryStore({AccessibilityController.voiceGuideKey: 'false'}));
+    expect(container.read(accessibilityProvider).voiceGuide, isFalse);
+  });
 }

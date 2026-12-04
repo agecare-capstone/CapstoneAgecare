@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/speech/speech_service.dart';
+import '../../../core/speech/voice_guide.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/medical_disclaimer.dart';
@@ -22,7 +22,7 @@ class ElderMedicinesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final week = ref.watch(elderDosesProvider(weekDays));
-    final speech = ref.read(speechServiceProvider);
+    final speech = ref.read(voiceGuideProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -162,7 +162,7 @@ class _DoseRow extends ConsumerStatefulWidget {
   const _DoseRow({required this.dose, required this.speech});
 
   final Dose dose;
-  final SpeechService speech;
+  final VoiceGuide speech;
 
   @override
   ConsumerState<_DoseRow> createState() => _DoseRowState();

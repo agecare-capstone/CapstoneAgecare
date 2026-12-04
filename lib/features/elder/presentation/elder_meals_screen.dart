@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/speech/speech_service.dart';
+import '../../../core/speech/voice_guide.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../nutrition/data/nutrition_repository.dart';
@@ -28,7 +28,7 @@ class ElderMealsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final patientId = ref.watch(elderPatientIdProvider);
-    final speech = ref.read(speechServiceProvider);
+    final speech = ref.read(voiceGuideProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -93,7 +93,7 @@ class _MealRow extends ConsumerStatefulWidget {
 
   final String patientId;
   final MealSummary meal;
-  final SpeechService speech;
+  final VoiceGuide speech;
 
   @override
   ConsumerState<_MealRow> createState() => _MealRowState();

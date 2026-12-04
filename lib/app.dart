@@ -22,6 +22,8 @@ String? routeForNotification(Map<String, dynamic> data) {
   if (doseId is String && doseId.isNotEmpty) return '/dose/$doseId';
   // Remedio nuevo, cambiado o eliminado del plan: abre la lista de remedios.
   if (data['type'] == 'medication') return '/meds';
+  // Foto nueva de la familia: abre "Mis fotos" del adulto mayor.
+  if (data['type'] == 'photo') return '/elder/photos';
   // Aviso de comida al adulto mayor: abre "Mis comidas" para confirmar.
   if (data['type'] == 'meal_reminder') return '/elder/meals';
   // Comida registrada (aviso a la familia): abre "Alimentación de hoy".

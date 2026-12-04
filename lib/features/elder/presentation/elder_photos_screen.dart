@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
-import '../../../core/network/upload_service.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/speech/speech_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
@@ -27,16 +26,6 @@ class ElderPhotosScreen extends ConsumerWidget {
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
         toolbarHeight: 72,
       ),
-      floatingActionButton: patientId == null
-          ? null
-          : FloatingActionButton.extended(
-              heroTag: null,
-              onPressed: () => _addPhoto(context, ref, patientId),
-              backgroundColor: AppColors.primary,
-              icon: const Icon(Icons.add_a_photo_rounded, size: 30),
-              label: const Text('Agregar foto',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            ),
       body: patientId == null
           ? const EmptyView(
               icon: Icons.photo_library_rounded,
@@ -55,7 +44,7 @@ class ElderPhotosScreen extends ConsumerWidget {
                     icon: Icons.photo_library_rounded,
                     title: 'Aún no hay fotos',
                     subtitle:
-                        'Cuando tu familia comparta fotos, aparecerán aquí.',
+                        'Pronto tu familia te va a compartir fotos. Aparecerán aquí.',
                   );
                 }
                 return ListView.separated(
@@ -82,69 +71,20 @@ class ElderPhotosScreen extends ConsumerWidget {
       if (context.mounted) {
         showAppSnackBar(context, 'Gracias por tu reacción');
       }
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        showAppSnackBar(
+            context,
+            e.statusCode == 409
+                ? 'Ya le enviaste tu cariño a esta foto'
+                : 'No se pudo enviar la reacción',
+            error: e.statusCode != 409);
+      }
     } catch (_) {
       if (context.mounted) {
         showAppSnackBar(context, 'No se pudo enviar la reacción', error: true);
       }
     }
-  }
-
-  Future<void> _addPhoto(
-      BuildContext context, WidgetRef ref, String patientId) async {
-    try {
-      final picked = await ImagePicker()
-          .pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 2000);
-      if (picked == null) return;
-      if (!context.mounted) return;
-
-      final caption = await _askCaption(context);
-      if (!context.mounted) return;
-
-      showAppSnackBar(context, 'Subiendo la foto...');
-      final uploaded = await ref
-          .read(uploadServiceProvider)
-          .uploadFile(picked, kind: 'photo');
-      await ref.read(elderRepositoryProvider).addPhoto(
-            patientId,
-            fileUrl: uploaded.fileUrl,
-            caption: caption,
-          );
-      ref.invalidate(photosProvider);
-      if (context.mounted) showAppSnackBar(context, 'Foto agregada');
-    } catch (_) {
-      if (context.mounted) {
-        showAppSnackBar(context, 'No se pudo agregar la foto', error: true);
-      }
-    }
-  }
-
-  Future<String?> _askCaption(BuildContext context) {
-    final controller = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('¿Qué muestra la foto?',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          style: const TextStyle(fontSize: 20),
-          decoration: const InputDecoration(
-            hintText: 'Ej. Mis nietos en la playa',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, null),
-            child: const Text('Omitir', style: TextStyle(fontSize: 18)),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Guardar', style: TextStyle(fontSize: 18)),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -218,12 +158,6 @@ class _PhotoCard extends StatelessWidget {
                       color: AppColors.critical,
                       count: photo.reactionCount('love'),
                       onTap: () => onReact('love'),
-                    ),
-                    _ReactionButton(
-                      icon: Icons.sentiment_very_satisfied_rounded,
-                      color: AppColors.statusWarning,
-                      count: photo.reactionCount('smile'),
-                      onTap: () => onReact('smile'),
                     ),
                     if (caption != null && caption.isNotEmpty)
                       _ReactionButton(

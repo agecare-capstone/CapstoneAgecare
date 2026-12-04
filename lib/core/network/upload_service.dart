@@ -28,11 +28,12 @@ class UploadService {
     XFile file, {
     required String kind, // 'photo' | 'document' | 'audio' | 'prescription'
     String? contentType,
+    String? purpose, // propósito del contrato, p. ej. 'gallery_photo'
   }) async {
     final bytes = await file.readAsBytes();
     final name = file.name;
     return uploadBytes(bytes,
-        filename: name, kind: kind, contentType: contentType);
+        filename: name, kind: kind, contentType: contentType, purpose: purpose);
   }
 
   Future<UploadedFile> uploadBytes(
@@ -40,12 +41,14 @@ class UploadService {
     required String filename,
     required String kind,
     String? contentType,
+    String? purpose,
   }) async {
     final ct = contentType ?? _guessContentType(filename);
     final res = await _api.post<Map<String, dynamic>>('/uploads', data: {
       'filename': filename,
       'content_type': ct,
       'kind': kind,
+      if (purpose != null) 'purpose': purpose,
       'size': bytes.length,
     });
 

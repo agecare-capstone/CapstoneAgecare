@@ -71,6 +71,7 @@ void main() {
     expect(routeForNotification({'type': 'dose', 'dose_id': 'd-1'}), '/dose/d-1');
     expect(routeForNotification({'type': 'medication', 'change': 'created'}), '/meds');
     expect(routeForNotification({'type': 'meal_reminder', 'task_id': 't-1'}), '/elder/meals');
+    expect(routeForNotification({'type': 'photo', 'photo_id': 'ph-1'}), '/elder/photos');
     expect(routeForNotification({'type': 'meal', 'patient_id': 'p-1'}), '/nutrition?patient=p-1');
     expect(routeForNotification({'type': 'chat'}), isNull);
   });

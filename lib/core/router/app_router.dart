@@ -17,6 +17,8 @@ import '../../features/caregiver/presentation/observation_screen.dart';
 import '../../features/caregiver/presentation/reports_screen.dart';
 import '../../features/caregiver/presentation/task_edit_screen.dart';
 import '../../features/elder/presentation/elder_meals_screen.dart';
+import '../../features/elder/presentation/elder_slideshow_screen.dart';
+import '../../features/elder/presentation/family_photos_screen.dart';
 import '../../features/comms/presentation/assistant_screen.dart';
 import '../../features/comms/presentation/chat_screen.dart';
 import '../../features/documents/presentation/documents_screen.dart';
@@ -154,6 +156,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cg/profile', builder: (_, __) => const CaregiverProfessionalProfileScreen()),
       // Alimentación e hidratación (DAC05-95).
       GoRoute(path: '/elder/meals', builder: (_, __) => const ElderMealsScreen()),
+      GoRoute(path: '/elder/photos', builder: (_, __) => const ElderSlideshowScreen()),
+      GoRoute(
+        path: '/family/photos',
+        builder: (_, st) => FamilyPhotosScreen(patientId: st.uri.queryParameters['patient']!),
+      ),
       GoRoute(path: '/nutrition', builder: (_, st) => NutritionScreen(patientId: st.uri.queryParameters['patient']!)),
 
       // --- Marketplace ---

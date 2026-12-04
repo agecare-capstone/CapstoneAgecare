@@ -8,8 +8,10 @@ import '../domain/models.dart';
 /// de contenido de entretenimiento.
 abstract class ElderRepository {
   Future<List<FamilyPhoto>> listPhotos(String patientId);
-  Future<FamilyPhoto> addPhoto(String patientId,
-      {required String fileUrl, String? caption});
+  /// La familia comparte una foto ya subida (POST /uploads con purpose
+  /// gallery_photo); el adulto mayor recibe el aviso.
+  Future<void> addPhoto(String patientId,
+      {required String uploadId, String? fileUrl, String? caption});
   Future<void> reactPhoto(String photoId, String reaction);
   Future<void> deletePhoto(String photoId);
   Future<List<ContentItem>> contentFeed({String? category});
@@ -42,22 +44,20 @@ class ElderRepositoryHttp implements ElderRepository {
   }
 
   @override
-  Future<FamilyPhoto> addPhoto(String patientId,
-      {required String fileUrl, String? caption}) async {
-    final res = await _api.post<Map<String, dynamic>>(
-      '/patients/$patientId/photos',
-      data: {
-        'file_url': fileUrl,
-        if (caption != null && caption.isNotEmpty) 'caption': caption,
-      },
-    );
-    return FamilyPhoto.fromJson(res);
-  }
+  Future<void> addPhoto(String patientId,
+          {required String uploadId, String? fileUrl, String? caption}) =>
+      _api.post<Map<String, dynamic>>(
+        '/patients/$patientId/photos',
+        data: {
+          'upload_id': uploadId,
+          if (caption != null && caption.isNotEmpty) 'caption': caption,
+        },
+      );
 
+  /// El servidor guarda corazones (una vez por persona y foto).
   @override
   Future<void> reactPhoto(String photoId, String reaction) =>
-      _api.post<void>('/photos/$photoId/reactions',
-          data: {'reaction': reaction});
+      _api.post<void>('/photos/$photoId/reactions', data: {'kind': 'heart'});
 
   @override
   Future<void> deletePhoto(String photoId) =>
@@ -164,19 +164,18 @@ class ElderRepositoryMock implements ElderRepository {
   }
 
   @override
-  Future<FamilyPhoto> addPhoto(String patientId,
-      {required String fileUrl, String? caption}) async {
+  Future<void> addPhoto(String patientId,
+      {required String uploadId, String? fileUrl, String? caption}) async {
     await Future.delayed(const Duration(milliseconds: 350));
     final photo = FamilyPhoto(
       id: 'ph-${DateTime.now().millisecondsSinceEpoch}',
-      url: fileUrl,
+      url: fileUrl ?? '',
       caption: caption,
       fromName: 'Tú',
       createdAt: DateTime.now(),
       reactions: const {},
     );
     _photos.insert(0, photo);
-    return photo;
   }
 
   @override

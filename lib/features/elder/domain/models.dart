@@ -30,16 +30,31 @@ class FamilyPhoto {
 
   int reactionCount(String reaction) => reactions?[reaction] ?? 0;
 
-  factory FamilyPhoto.fromJson(Map<String, dynamic> json) => FamilyPhoto(
-        id: json['id'] as String,
-        url: (json['url'] ?? json['file_url'] ?? '') as String,
-        caption: json['caption'] as String?,
-        fromName: (json['from_name'] ?? 'Tu familia') as String,
-        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
-        reactions: (json['reactions'] as Map?)?.map(
-          (k, v) => MapEntry(k.toString(), (v as num).toInt()),
-        ),
-      );
+  /// Lee la foto del servidor: photo_id, photo_url, shared_by {full_name} y
+  /// reactions como lista ({kind: heart}); los corazones cuentan como 'love'.
+  factory FamilyPhoto.fromJson(Map<String, dynamic> json) {
+    final sharer = json['shared_by'];
+    final raw = json['reactions'];
+    Map<String, int>? reactions;
+    if (raw is List) {
+      reactions = {};
+      for (final r in raw) {
+        final kind = (r as Map)['kind'] == 'heart' ? 'love' : '${r['kind']}';
+        reactions[kind] = (reactions[kind] ?? 0) + 1;
+      }
+    } else if (raw is Map) {
+      reactions = raw.map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
+    }
+    return FamilyPhoto(
+      id: (json['photo_id'] ?? json['id']) as String,
+      url: (json['photo_url'] ?? json['url'] ?? json['file_url'] ?? '') as String,
+      caption: json['caption'] as String?,
+      fromName: (sharer is Map ? sharer['full_name'] : json['from_name']) as String? ??
+          'Tu familia',
+      createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      reactions: reactions,
+    );
+  }
 
   FamilyPhoto copyWith({Map<String, int>? reactions}) => FamilyPhoto(
         id: id,

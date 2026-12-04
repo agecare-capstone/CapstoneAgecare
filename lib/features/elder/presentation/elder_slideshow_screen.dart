@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_client.dart';
 import '../application/elder_providers.dart';
 import '../data/elder_repository.dart';
 import '../domain/models.dart';
@@ -78,6 +79,17 @@ class _ElderSlideshowScreenState extends ConsumerState<ElderSlideshowScreen> {
         content: Text('Le enviaste cariño a ${photo.fromName}',
             style: const TextStyle(fontSize: 20)),
       ));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      // 409: ya le había dado corazón a esta foto; queda marcada igual.
+      if (e.statusCode != 409) setState(() => _loved.remove(photo.id));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            e.statusCode == 409
+                ? 'Ya le enviaste cariño a esta foto'
+                : 'No se pudo enviar tu reacción',
+            style: const TextStyle(fontSize: 20)),
+      ));
     } catch (_) {
       if (!mounted) return;
       setState(() => _loved.remove(photo.id));
@@ -105,8 +117,8 @@ class _ElderSlideshowScreenState extends ConsumerState<ElderSlideshowScreen> {
             _count = list.length;
             if (list.isEmpty) {
               return _Message(
-                text: 'Aún no hay fotos. Cuando tu familia comparta fotos, '
-                    'aparecerán aquí.',
+                text: 'Aún no hay fotos. Pronto tu familia te va a compartir '
+                    'fotos y aparecerán aquí.',
                 onClose: () => Navigator.of(context).maybePop(),
               );
             }

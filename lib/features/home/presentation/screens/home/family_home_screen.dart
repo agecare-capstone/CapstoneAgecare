@@ -352,6 +352,11 @@ class _QuickActions extends ConsumerWidget {
         onTap: () => context.push('/meds/plan?patient=$id'),
       ),
       _QuickAction(
+        icon: Icons.photo_library_outlined,
+        label: 'Fotos',
+        onTap: () => context.push('/family/photos?patient=$id'),
+      ),
+      _QuickAction(
         icon: Icons.description_outlined,
         label: 'Documentos',
         onTap: () => context.push('/documents?patient=$id'),

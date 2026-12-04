@@ -153,10 +153,38 @@ class _DayHeader extends StatelessWidget {
 /// (igual que el servidor); antes no aparece el botón.
 const elderEarlyMargin = Duration(minutes: 60);
 
-/// Si el adulto mayor puede marcar esta toma como tomada ahora.
-bool elderCanMarkTaken(Dose dose, {DateTime? now}) =>
-    dose.status == DoseStatus.pending &&
-    dose.scheduledAt.isBefore((now ?? DateTime.now()).add(elderEarlyMargin));
+/// Si el adulto mayor puede marcar esta toma como tomada ahora:
+/// - pendiente y desde [elderEarlyMargin] antes de su hora;
+/// - o de hoy, ya pasada, que el servidor dejó "No tomada" porque nadie la
+///   confirmó a tiempo (sin registro de nadie): aún puede avisar que se la
+///   tomó más tarde. Si la cuidadora la marcó omitida, no.
+bool elderCanMarkTaken(Dose dose, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  if (dose.status == DoseStatus.pending) {
+    return dose.scheduledAt.isBefore(n.add(elderEarlyMargin));
+  }
+  return dose.status == DoseStatus.missed &&
+      dose.loggedAt == null &&
+      dose.scheduledAt.isBefore(n) &&
+      _sameDay(dose.scheduledAt, n);
+}
+
+/// Hora desde la que podrá marcar una toma de hoy que todavía no le toca
+/// ("Podrás marcarlo desde las 19:00"); null si no corresponde.
+String? elderTakeFromLabel(Dose dose, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  if (dose.status != DoseStatus.pending ||
+      !_sameDay(dose.scheduledAt, n) ||
+      elderCanMarkTaken(dose, now: n)) {
+    return null;
+  }
+  final from = dose.scheduledAt.subtract(elderEarlyMargin);
+  return '${from.hour.toString().padLeft(2, '0')}:'
+      '${from.minute.toString().padLeft(2, '0')}';
+}
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 
 class _DoseRow extends ConsumerStatefulWidget {
   const _DoseRow({required this.dose, required this.speech});
@@ -224,6 +252,7 @@ class _DoseRowState extends ConsumerState<_DoseRow> {
   Widget build(BuildContext context) {
     final dose = widget.dose;
     final taken = dose.status == DoseStatus.taken;
+    final takeFrom = elderTakeFromLabel(dose);
     final amount = doseAmount(dose);
     final spoken = 'A las ${dose.timeLabel}, ${dose.medicationName}'
         '${amount.isEmpty ? '' : ', $amount'}. ${taken ? 'Ya la tomaste' : dose.status.label}.';
@@ -304,6 +333,16 @@ class _DoseRowState extends ConsumerState<_DoseRow> {
                 label: const Text('Ya me lo tomé',
                     style:
                         TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              ),
+            )
+          else if (takeFrom != null)
+            Padding(
+              key: Key('elder-take-later-${dose.id}'),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Text(
+                'Podrás marcarlo desde las $takeFrom.',
+                style: const TextStyle(
+                    fontSize: 18, color: AppColors.textSecondary),
               ),
             ),
         ],

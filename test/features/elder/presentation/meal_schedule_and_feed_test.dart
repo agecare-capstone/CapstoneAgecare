@@ -82,7 +82,8 @@ void main() {
     expect(find.text('Fuente: Meteorología'), findsOneWidget);
     expect(find.byKey(const Key('open-c-news')), findsOneWidget);
     expect(find.byKey(const Key('open-c-joke')), findsNothing);
-    await tester.scrollUntilVisible(find.byKey(const Key('feed-more')), 300);
+    await tester.dragUntilVisible(find.byKey(const Key('feed-more')),
+        find.byType(ListView), const Offset(0, -300));
     expect(find.byKey(const Key('feed-more')), findsOneWidget);
   });
 

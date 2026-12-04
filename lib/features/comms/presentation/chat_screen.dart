@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/upload_service.dart';
 import '../../../core/speech/speech_service.dart';
+import '../../../core/speech/voice_guide.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/application/auth_controller.dart';
@@ -144,7 +145,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (incoming.isEmpty) return;
     final text = incoming.last.text!;
     try {
-      await ref.read(speechServiceProvider).speak(text);
+      await ref.read(voiceGuideProvider).speak(text);
     } catch (_) {
       // TTS no disponible: el adulto mayor puede igual leer el mensaje en pantalla.
     }

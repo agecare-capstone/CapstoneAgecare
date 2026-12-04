@@ -24,16 +24,21 @@ class AccessibilitySettings {
   const AccessibilitySettings({
     this.textSize = TextSizeOption.normal,
     this.highContrast = false,
+    this.voiceGuide = true,
   });
 
   final TextSizeOption textSize;
   final bool highContrast;
 
+  /// Leer en voz alta lo que toca el adulto mayor (encendido por defecto).
+  final bool voiceGuide;
+
   AccessibilitySettings copyWith(
-          {TextSizeOption? textSize, bool? highContrast}) =>
+          {TextSizeOption? textSize, bool? highContrast, bool? voiceGuide}) =>
       AccessibilitySettings(
         textSize: textSize ?? this.textSize,
         highContrast: highContrast ?? this.highContrast,
+        voiceGuide: voiceGuide ?? this.voiceGuide,
       );
 }
 
@@ -62,6 +67,7 @@ final accessibilityStoreProvider =
 class AccessibilityController extends Notifier<AccessibilitySettings> {
   static const textSizeKey = 'a11y_text_size';
   static const highContrastKey = 'a11y_high_contrast';
+  static const voiceGuideKey = 'a11y_voice_guide';
 
   @override
   AccessibilitySettings build() {
@@ -75,9 +81,11 @@ class AccessibilityController extends Notifier<AccessibilitySettings> {
     try {
       final size = await _store.read(textSizeKey);
       final contrast = await _store.read(highContrastKey);
+      final voice = await _store.read(voiceGuideKey);
       state = AccessibilitySettings(
         textSize: TextSizeOption.fromKey(size),
         highContrast: contrast == 'true',
+        voiceGuide: voice != 'false',
       );
     } catch (_) {
       // Sin almacenamiento disponible: se usan los valores por defecto.
@@ -88,6 +96,13 @@ class AccessibilityController extends Notifier<AccessibilitySettings> {
     state = state.copyWith(textSize: option);
     try {
       await _store.write(textSizeKey, option.key);
+    } catch (_) {}
+  }
+
+  Future<void> setVoiceGuide(bool value) async {
+    state = state.copyWith(voiceGuide: value);
+    try {
+      await _store.write(voiceGuideKey, value.toString());
     } catch (_) {}
   }
 

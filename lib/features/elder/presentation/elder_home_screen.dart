@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/accessibility/accessibility_settings.dart';
 import '../../../core/speech/speech_service.dart';
+import '../../../core/speech/voice_guide.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/medical_disclaimer.dart';
@@ -34,7 +35,7 @@ class ElderHomeScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final firstName = _firstName(user?.fullName);
     final patientId = ref.watch(elderPatientIdProvider);
-    final speech = ref.read(speechServiceProvider);
+    final speech = ref.read(voiceGuideProvider);
 
     final tiles = <_ElderTile>[
       _ElderTile(
@@ -124,7 +125,8 @@ class ElderHomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   _HelpButton(
-                    onTap: () => speech.speak(
+                    // La ayuda se pide a propósito: suena aunque la guía por voz esté apagada.
+                    onTap: () => ref.read(speechServiceProvider).speak(
                       'Esta es tu pantalla de inicio. Primero puedes contarnos '
                       'cómo te sientes hoy; tu familia recibe el aviso. Luego ves tu día: tu '
                       'próximo remedio, tus comidas y tu próxima cita. Abajo '
@@ -207,7 +209,7 @@ class _ElderTileButton extends StatelessWidget {
   const _ElderTileButton({required this.tile, required this.speech});
 
   final _ElderTile tile;
-  final SpeechService speech;
+  final VoiceGuide speech;
 
   @override
   Widget build(BuildContext context) {
@@ -352,7 +354,7 @@ class _FeelingCard extends ConsumerStatefulWidget {
   const _FeelingCard({required this.patientId, required this.speech});
 
   final String patientId;
-  final SpeechService speech;
+  final VoiceGuide speech;
 
   @override
   ConsumerState<_FeelingCard> createState() => _FeelingCardState();
@@ -533,7 +535,7 @@ class _TodayAgenda extends ConsumerWidget {
   const _TodayAgenda({required this.patientId, required this.speech});
 
   final String patientId;
-  final SpeechService speech;
+  final VoiceGuide speech;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -626,7 +628,7 @@ class _AgendaCard extends StatelessWidget {
   final Color color;
   final String title;
   final String text;
-  final SpeechService speech;
+  final VoiceGuide speech;
   final VoidCallback? onTap;
 
   @override
@@ -725,6 +727,25 @@ class ElderSettingsSheet extends ConsumerWidget {
                     style: TextStyle(fontSize: 18)),
                 value: settings.highContrast,
                 onChanged: controller.setHighContrast,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: AppColors.divider, width: 1.5),
+              ),
+              child: SwitchListTile(
+                key: const Key('voice-guide-switch'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                title: const Text('Leer en voz alta lo que toco',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                subtitle: const Text(
+                    'Los chistes, las noticias y la ayuda se escuchan siempre que los pidas',
+                    style: TextStyle(fontSize: 18)),
+                value: settings.voiceGuide,
+                onChanged: controller.setVoiceGuide,
               ),
             ),
             const SizedBox(height: 20),

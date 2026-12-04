@@ -127,4 +127,68 @@ void main() {
     expect(elderCanMarkTaken(at(DateTime(2026, 12, 3, 7), DoseStatus.taken), now: now),
         isFalse);
   });
+
+  test('pasada la hora, puede avisar que se la tomó más tarde (solo hoy)', () {
+    final now = DateTime(2026, 12, 3, 15);
+    Dose at(DateTime t, DoseStatus s, {DateTime? loggedAt}) => Dose(
+        id: 'x',
+        medicationId: 'm',
+        medicationName: 'X',
+        scheduledAt: t,
+        status: s,
+        loggedAt: loggedAt);
+    // El servidor la dejó "No tomada" porque nadie la confirmó: sí.
+    expect(elderCanMarkTaken(at(DateTime(2026, 12, 3, 8), DoseStatus.missed), now: now),
+        isTrue);
+    // La cuidadora la marcó omitida (tiene registro): no.
+    expect(
+        elderCanMarkTaken(
+            at(DateTime(2026, 12, 3, 8), DoseStatus.missed,
+                loggedAt: DateTime(2026, 12, 3, 9)),
+            now: now),
+        isFalse);
+    // De ayer: no.
+    expect(elderCanMarkTaken(at(DateTime(2026, 12, 2, 20), DoseStatus.missed), now: now),
+        isFalse);
+  });
+
+  test('una toma de hoy que aún no toca dice desde qué hora se marca', () {
+    final now = DateTime(2026, 12, 3, 15);
+    Dose at(DateTime t) =>
+        Dose(id: 'x', medicationId: 'm', medicationName: 'X', scheduledAt: t);
+    expect(elderTakeFromLabel(at(DateTime(2026, 12, 3, 20)), now: now), '19:00');
+    expect(elderTakeFromLabel(at(DateTime(2026, 12, 3, 15, 30)), now: now), isNull);
+    expect(elderTakeFromLabel(at(DateTime(2026, 12, 4, 8)), now: now), isNull);
+  });
+
+  testWidgets('una toma vencida sin confirmar muestra "Ya me lo tomé"',
+      (tester) async {
+    final repo = _FakeMedsRepo();
+    final now = DateTime.now();
+    // Si la prueba corre recién pasada la medianoche, "hace 90 min" es de ayer.
+    final lateAt = now.subtract(const Duration(minutes: 90));
+    repo.doses.add(Dose(
+        id: 'late',
+        medicationId: 'm3',
+        medicationName: 'Atorvastatina',
+        dose: '20 mg',
+        scheduledAt: lateAt,
+        status: DoseStatus.missed));
+    tester.view.physicalSize = const Size(430, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        elderPatientIdProvider.overrideWithValue('p-elena'),
+        speechServiceProvider.overrideWithValue(_FakeSpeech()),
+        medicationsRepositoryProvider.overrideWithValue(repo),
+      ],
+      child: MaterialApp(
+          theme: AppTheme.light(), home: const ElderMedicinesScreen()),
+    ));
+    await tester.pumpAndSettle();
+    final sameDay = lateAt.day == now.day;
+    expect(find.byKey(const Key('elder-take-late')),
+        sameDay ? findsOneWidget : findsNothing);
+  });
 }
